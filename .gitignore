@@ -1,0 +1,12 @@
+# Environment variables
+.env
+
+# Virtual environment
+venv/
+
+# Python bytecode
+*/__pycache__/
+
+# Ignore all input files but keep the folder
+inputs/*
+!inputs/.gitkeep
