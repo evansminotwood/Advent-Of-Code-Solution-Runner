@@ -14,6 +14,7 @@ See it in use: [Advent-Of-Code-2026](https://github.com/evansminotwood/Advent-Of
 - **Scaffold days**: `aoc new 5` creates a solution file from a template
 - **Automatic input fetching**: downloads each input once and caches it
 - **Run one day, the latest day, or all days** for any year
+- **Answer submission**: `--submit` sends your answer, never resends a guess you already tried, and waits out Advent of Code's timer after a wrong answer
 - **Runtime reporting**: execution time for each part, to at least 3 significant figures
 - **Empirical complexity analysis**: estimates Big-O by timing your solution on growing slices of the input and fitting growth models
 - **Polite to the AoC servers**: sends a User-Agent identifying the tool and your contact, and never re-downloads an input
@@ -64,6 +65,8 @@ uv run aoc new 1 --year 2025      # a specific year
 uv run aoc run                    # latest year, latest day
 uv run aoc run --day 3            # a specific day
 uv run aoc run --year 2025 --all  # every day of a year
+uv run aoc run --day 3 --submit   # run, then submit the highest part that returned an answer
+uv run aoc run --day 3 --submit 1 # submit a specific part
 ```
 
 `aoc` works on the folder you run it from:
@@ -83,6 +86,13 @@ def part1(data: str):
 def part2(data: str):
     return None
 ```
+
+### **Submitting answers**
+
+`--submit` runs the day, shows the answer, and asks before sending it (`-y` skips the question). It is polite to the servers in two ways:
+
+- **No repeat guesses**: every answer you send is logged in `inputs/dayNN.answers.json` with its result. Sending the same wrong answer again, or answering a part that is already solved, shows what you got last time instead of contacting the site.
+- **Respects wait timers**: after a wrong answer, or a "you gave an answer too recently" reply, Advent of Code makes you wait. `aoc` saves when the wait ends in `~/.config/aoc-runner/submit_cooldown` and won't submit anything, for any day, until it has passed. It tells you how many seconds are left.
 
 ---
 
@@ -119,7 +129,8 @@ src/aoc_runner/
   config.py       # settings file and User-Agent
   fetch.py        # downloads puzzle input
   inputs.py       # caches input under <year>/inputs/
-tests/            # tests for the CLI, input scaling and Big-O fitting
+  submit.py       # submits answers, logs guesses, honors wait timers
+tests/            # tests for the CLI, submission, input scaling and Big-O fitting
 ```
 
 ---
