@@ -9,9 +9,6 @@ import numpy as np
 
 # Load environment variables
 load_dotenv()
-session = os.environ.get("AOC_SESSION")
-if not session:
-    raise RuntimeError("AOC_SESSION not set in environment variables")
 
 
 def latest_year():
@@ -60,15 +57,16 @@ def scale_input(data: str, scale: float):
     """Return about `scale` of the input and its size n, without cutting a line or token in half.
 
     Multi-line input is cut by lines (n = line count); single-line input by characters
-    (n = character count), backing up to the nearest separator.
+    (n = character count), backing up to the nearest separator if there is one.
     """
     lines = data.splitlines()
     if len(lines) > 1:
         count = max(1, round(len(lines) * scale))
         return "\n".join(lines[:count]), count
     cut = max(1, int(len(data) * scale))
-    while 1 < cut < len(data) and data[cut - 1].isalnum() and data[cut].isalnum():
-        cut -= 1
+    if cut < len(data) and data[cut - 1].isalnum() and data[cut].isalnum():
+        # Mid-token: back up to just after the last separator, or keep the cut if there is none.
+        cut = next((i + 1 for i in range(cut - 1, -1, -1) if not data[i].isalnum()), cut)
     return data[:cut], cut
 
 
@@ -161,5 +159,8 @@ if __name__ == "__main__":
     parser.add_argument("--day", type=int, help="Specific day to run")
     parser.add_argument("--all", action="store_true", help="Run all implemented days for the year")
     args = parser.parse_args()
+
+    if not os.environ.get("AOC_SESSION"):
+        raise RuntimeError("AOC_SESSION not set. Run `uv run configure.py` first.")
 
     run(year=args.year, day=args.day, all_days=args.all)

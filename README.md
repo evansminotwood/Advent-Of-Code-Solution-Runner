@@ -1,5 +1,8 @@
 # Advent of Code Solution Runner
 
+[![Tests](https://github.com/evansminotwood/Advent-Of-Code-Solution-Runner/actions/workflows/tests.yml/badge.svg)](https://github.com/evansminotwood/Advent-Of-Code-Solution-Runner/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 🎄 A **flexible Python runner** for Advent of Code solutions with automatic input fetching, runtime reporting, and **empirical complexity analysis**.
 
 ---
@@ -119,3 +122,36 @@ def part2(data: str) -> int:
 ```
 
 The runner will automatically load and execute these functions with the appropriate input data.
+
+---
+
+## **Project Structure**
+
+```
+run.py                  # CLI: runs solutions, times them, estimates Big-O
+configure.py            # Writes AOC_SESSION and AOC_USER_AGENT to .env
+aoc/utils/fetch.py      # Downloads puzzle input
+aoc/utils/input.py      # Caches input under inputs/<year>/dayNN.txt
+aoc/y<year>/dayNN.py    # Your solutions
+tests/                  # Tests for input scaling and Big-O fitting
+```
+
+Puzzle inputs are git-ignored: Advent of Code asks that inputs not be shared publicly.
+
+---
+
+## **Development**
+
+Run the tests:
+
+```bash
+uv run pytest
+```
+
+The Big-O fitting tests use a fake timer that returns exact costs for each model, so they're deterministic; one end-to-end test uses real timings with wide margins. GitHub Actions runs the suite on Python 3.10 and 3.13 for every push to `main` and every pull request.
+
+---
+
+## **License**
+
+[MIT](LICENSE)
