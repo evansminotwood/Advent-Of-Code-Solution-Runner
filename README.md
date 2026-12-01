@@ -19,22 +19,36 @@
 
 ### **Install Dependencies**
 
+This project uses [uv](https://docs.astral.sh/uv/). Install it, then sync the environment:
+
 ```bash
-pip install -r requirements.txt
+brew install uv   # or: curl -LsSf https://astral.sh/uv/install.sh | sh
+uv sync
 ```
+
+`uv sync` installs the pinned Python version (`.python-version`) and the locked dependencies (`uv.lock`).
 
 Required packages:
 - `python-dotenv` – Load environment variables
 - `requests` – Fetch puzzle inputs
 - `numpy` – Complexity analysis calculations
 
-### **Configure Session Cookie**
+### **Configure Session Cookie and User-Agent**
 
-Create a `.env` file in the project root:
+Run the setup script:
+
+```bash
+uv run configure.py
+```
+
+It asks for your session cookie, the repo URL and a contact email, then writes them to `.env`:
 
 ```
-AOC_SESSION=your_aoc_session_cookie_here
+AOC_SESSION='your_aoc_session_cookie_here'
+AOC_USER_AGENT='github.com/you/your-repo by you@example.com'
 ```
+
+Advent of Code asks automated tools to send a User-Agent that links to the code and says how to contact its author; input fetching refuses to run without one.
 
 To get your session cookie:
 1. Log in to [Advent of Code](https://adventofcode.com/)
@@ -49,19 +63,19 @@ To get your session cookie:
 ### **Run latest day**
 
 ```bash
-python run.py
+uv run run.py
 ```
 
 ### **Run a specific day**
 
 ```bash
-python run.py --year 2025 --day 3
+uv run run.py --year 2025 --day 3
 ```
 
 ### **Run all implemented days for a year**
 
 ```bash
-python run.py --year 2025 --all
+uv run run.py --year 2025 --all
 ```
 
 ---
@@ -71,27 +85,22 @@ python run.py --year 2025 --all
 ```
 🎄 AoC 2025 Day 3 part1 Result: 12345
 ⏱ Runtime: 0.0123 s
-📊 Empirical Big-O Exponent: ~O(n^1.02) (O(n))
+📊 Empirical Big-O: O(n) (fitted exponent n^1.02)
 
 🎄 AoC 2025 Day 3 part2 Result: 67890
 ⏱ Runtime: 0.0234 s
-📊 Empirical Big-O Exponent: ~O(n^2.15) (O(n²))
+📊 Empirical Big-O: O(n²) (fitted exponent n^2.15)
 ```
 
 ### **Understanding Complexity Analysis**
 
-The runner estimates algorithmic complexity by running your solution on scaled subsets of the input (25%, 50%, 100%) and analyzing how runtime scales. The complexity categories are:
+The runner times your solution on 12.5%, 25%, 50% and 100% of the input:
 
-- **O(1)** – Constant time
-- **O(log n)** – Logarithmic
-- **O(n)** – Linear
-- **O(n log n)** – Linearithmic
-- **O(n²)** – Quadratic
-- **O(n³)** – Cubic
-- **O(2^n)** – Exponential
-- **O(n!)** – Factorial
+- **Whole lines only**: multi-line input is cut by lines (n = line count); single-line input is cut by characters, backing up so a number or word isn't split.
+- **Stable timings**: fast solutions are re-run for ~0.2 s at each size and the fastest run is kept. Slow solutions run once per size.
+- **Model fit**: each candidate model (O(1), O(log n), O(n), O(n log n), O(n²), O(n³)) is fitted as `time = c · f(n)`, and the closest fit wins. Growth steeper than about n^3.5 is reported as the fitted exponent ("or worse").
 
-*Note: This is an empirical estimate based on runtime behavior, not a formal proof of complexity.*
+*Notes: This is an empirical estimate, not a proof. Solutions that cache results between calls (e.g. a module-level `@cache`) will look faster than they are. If a solution fails on partial input, those sizes are skipped, and with fewer than three sizes the result is N/A.*
 
 ---
 

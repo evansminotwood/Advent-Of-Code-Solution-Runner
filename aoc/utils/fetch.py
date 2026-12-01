@@ -10,12 +10,15 @@ def fetch_input(year: int, day: int) -> str:
     session = os.environ.get("AOC_SESSION")
     if not session:
         raise RuntimeError("AOC_SESSION not set in environment variables")
+    user_agent = os.environ.get("AOC_USER_AGENT")
+    if not user_agent:
+        raise RuntimeError("AOC_USER_AGENT not set. Run `uv run configure.py` first.")
 
     url = AOC_URL.format(year=year, day=day)
     response = requests.get(
         url,
         cookies={"session": session},
-        headers={"User-Agent": "github.com/yourname/aoc"}
+        headers={"User-Agent": user_agent}
     )
 
     if response.status_code != 200:

@@ -42,53 +42,79 @@ def format_time(t: float) -> str:
         return f"{t:.3g} s"
 
 
-def estimate_empirical_complexity(func, data, scales=[0.25, 0.5, 1.0]):
-    """Estimate runtime growth by running the function on scaled subsets of data."""
-    times = []
-    for scale in scales:
-        if isinstance(data, (list, tuple, str)):
-            subset = data[:max(1, int(len(data) * scale))]
-        else:
-            subset = data
+SCALES = [0.125, 0.25, 0.5, 1.0]
+TIME_BUDGET = 0.2  # seconds spent re-running a fast function to get a stable timing
+
+# Candidate growth models, compared by how well t = c * f(n) fits the measurements.
+MODELS = {
+    "O(1)": lambda n: np.ones_like(n),
+    "O(log n)": lambda n: np.log(n + 1),
+    "O(n)": lambda n: n,
+    "O(n log n)": lambda n: n * np.log(n + 1),
+    "O(n²)": lambda n: n ** 2,
+    "O(n³)": lambda n: n ** 3,
+}
+
+
+def scale_input(data: str, scale: float):
+    """Return about `scale` of the input and its size n, without cutting a line or token in half.
+
+    Multi-line input is cut by lines (n = line count); single-line input by characters
+    (n = character count), backing up to the nearest separator.
+    """
+    lines = data.splitlines()
+    if len(lines) > 1:
+        count = max(1, round(len(lines) * scale))
+        return "\n".join(lines[:count]), count
+    cut = max(1, int(len(data) * scale))
+    while 1 < cut < len(data) and data[cut - 1].isalnum() and data[cut].isalnum():
+        cut -= 1
+    return data[:cut], cut
+
+
+def time_call(func, arg) -> float:
+    """Best-of-N runtime: repeat until TIME_BUDGET is spent, keep the fastest run."""
+    best, total, runs = float("inf"), 0.0, 0
+    while runs == 0 or (total < TIME_BUDGET and runs < 1000):
         start = time.perf_counter()
-        try:
-            func(subset)
-        except Exception:
-            return None 
+        func(arg)
         elapsed = time.perf_counter() - start
-        times.append(elapsed)
-
-    try:
-        x = np.log(np.array(scales))
-        y = np.log(np.array(times))
-        slope, _ = np.polyfit(x, y, 1)
-        return slope
-    except Exception:
-        return None
+        best, total, runs = min(best, elapsed), total + elapsed, runs + 1
+    return best
 
 
-def get_big_o_label(exponent: float) -> str:
-    """Return a rough Big-O label based on the empirical exponent."""
-    if exponent is None:
-        return "N/A"
-    elif exponent < 0.1:
-        return "O(1)"
-    elif exponent < 0.5:
-        return "O(log n)"
-    elif exponent < 1.1:
-        return "O(n)"
-    elif exponent < 1.6:
-        return "O(n log n)"
-    elif exponent < 2.5:
-        return "O(n²)"
-    elif exponent < 3.5:
-        return "O(n³)"
-    elif exponent < 5:
-        return f"O(n^{exponent:.2f})"
-    elif exponent < 10:
-        return "O(2^n)"
-    else:
-        return "O(n!) / super-exponential"
+def estimate_empirical_complexity(func, data, full_time: float):
+    """Estimate growth by timing the function on scaled subsets of the input.
+
+    Returns (log-log exponent, best-fitting Big-O label), or (None, "N/A").
+    """
+    ns, times = [], []
+    for scale in SCALES:
+        subset, n = scale_input(data, scale)
+        if ns and n == ns[-1]:
+            continue  # input too small to produce a distinct size
+        try:
+            if scale == 1.0 and full_time >= TIME_BUDGET:
+                elapsed = full_time  # slow solution: reuse the main run instead of repeating it
+            else:
+                elapsed = time_call(func, subset)
+        except Exception:
+            continue  # solution can't handle this partial input
+        ns.append(n)
+        times.append(max(elapsed, 1e-9))
+
+    if len(ns) < 3:
+        return None, "N/A"
+
+    n = np.array(ns, dtype=float)
+    log_t = np.log(np.array(times))
+    exponent = np.polyfit(np.log(n), log_t, 1)[0]
+    if exponent > 3.5:
+        return exponent, f"O(n^{exponent:.1f}) or worse"
+
+    # Each model has one free constant, so the variance of log(t / f(n)) is a fair fit score.
+    best = min(MODELS, key=lambda name: np.var(log_t - np.log(MODELS[name](n))))
+    return exponent, best
 
 
 def run_day(year: int, day: int):
@@ -109,12 +135,11 @@ def run_day(year: int, day: int):
             result = func(data)
             elapsed = time.perf_counter() - start_time
 
-            exponent = estimate_empirical_complexity(func, data)
-            big_o_label = get_big_o_label(exponent)
+            exponent, big_o_label = estimate_empirical_complexity(func, data, elapsed)
 
             print(f"\n🎄 AoC {year} Day {day} {part_func_name} Result: {result}")
             print(f"⏱ Runtime: {format_time(elapsed)}")
-            print(f"📊 Empirical Big-O Exponent: ~O(n^{exponent:.2f}) ({big_o_label})" if exponent else "📊 Empirical Big-O Exponent: N/A")
+            print(f"📊 Empirical Big-O: {big_o_label} (fitted exponent n^{exponent:.2f})" if exponent is not None else "📊 Empirical Big-O: N/A")
 
 
 def run(year=None, day=None, all_days=False):
