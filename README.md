@@ -5,7 +5,7 @@
 
 🎄 `aoc` is a command-line tool for Advent of Code: it scaffolds solution files, downloads and caches your puzzle input, times each part, and **estimates the Big-O complexity** of your solution from real runtimes.
 
-See it in use: [Advent-Of-Code-2026](https://github.com/evansminotwood/Advent-Of-Code-2026).
+See it in use: [Advent-Of-Code](https://github.com/evansminotwood/Advent-Of-Code).
 
 ---
 
@@ -17,7 +17,7 @@ See it in use: [Advent-Of-Code-2026](https://github.com/evansminotwood/Advent-Of
 - **Answer submission**: `--submit` sends your answer, never resends a guess you already tried, and waits out Advent of Code's timer after a wrong answer
 - **Runtime reporting**: execution time for each part, to at least 3 significant figures
 - **Empirical complexity analysis**: estimates Big-O by timing your solution on growing slices of the input and fitting growth models
-- **Polite to the AoC servers**: sends a User-Agent identifying the tool and your contact, and never re-downloads an input
+- **Polite to the AoC servers**: sends a User-Agent identifying the tool and your contact, never re-downloads an input, and never resends an answer
 
 ---
 
@@ -75,6 +75,7 @@ uv run aoc run --day 3 --submit 1 # submit a specific part
 2026/
   solutions/day01.py   # your code
   inputs/day01.txt     # downloaded automatically; add inputs/ to .gitignore
+  inputs/day01.answers.json  # answers you've submitted, written by --submit
 ```
 
 Each solution file defines `part1` and `part2`. Both get the puzzle input as one string (trailing newlines removed). Returning `None` marks a part as not solved yet:
@@ -94,17 +95,24 @@ def part2(data: str):
 - **No repeat guesses**: every answer you send is logged in `inputs/dayNN.answers.json` with its result. Sending the same wrong answer again, or answering a part that is already solved, shows what you got last time instead of contacting the site.
 - **Respects wait timers**: after a wrong answer, or a "you gave an answer too recently" reply, Advent of Code makes you wait. `aoc` saves when the wait ends in `~/.config/aoc-runner/submit_cooldown` and won't submit anything, for any day, until it has passed. It tells you how many seconds are left.
 
+A part that returns `None` is never submitted, so running `--submit` on an unfinished day is safe.
+
+```
+📮 Submit 12345 for 2026 Day 3 part 1? [y/N] y
+❌ 12345 is wrong (too high). Wait 60s before trying again.
+```
+
 ---
 
 ## **Output Example**
 
 ```
 🎄 AoC 2026 Day 3 part1 Result: 12345
-⏱ Runtime: 0.0123 s
+⏱ Runtime: 0.123 s
 📊 Empirical Big-O: O(n) (fitted exponent n^1.02)
 
 🎄 AoC 2026 Day 3 part2 Result: 67890
-⏱ Runtime: 0.0234 s
+⏱ Runtime: 0.234 s
 📊 Empirical Big-O: O(n²) (fitted exponent n^2.15)
 ```
 
@@ -144,7 +152,7 @@ uv sync
 uv run pytest
 ```
 
-The Big-O fitting tests use a fake timer that returns exact costs for each model, so they're deterministic; one end-to-end test uses real timings with wide margins. GitHub Actions runs the suite on Python 3.10 and 3.13 for every push to `main` and every pull request.
+The Big-O fitting tests use a fake timer that returns exact costs for each model, so they're deterministic; one end-to-end test uses real timings with wide margins. Submission tests replace the network call with canned Advent of Code responses, so they never contact the site. GitHub Actions runs the suite on Python 3.10 and 3.13 for every push to `main` and every pull request.
 
 ---
 
