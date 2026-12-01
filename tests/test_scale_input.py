@@ -1,4 +1,4 @@
-from run import scale_input
+from aoc_runner.complexity import scale_input
 
 
 def test_multiline_cuts_whole_lines():

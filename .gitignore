@@ -4,6 +4,5 @@
 # Python bytecode
 __pycache__/
 
-# Ignore all input files but keep the folder
-inputs/*
-!inputs/.gitkeep
+# Puzzle inputs: Advent of Code asks that inputs not be shared
+inputs/

@@ -1,7 +1,7 @@
 [project]
-name = "advent-of-code-solution-runner"
+name = "aoc-runner"
 version = "0.1.0"
-description = "Flexible Python runner for Advent of Code solutions"
+description = "CLI for running Advent of Code solutions with input fetching, timing, and empirical Big-O estimates"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
@@ -11,8 +11,12 @@ dependencies = [
     "requests",
 ]
 
-[tool.uv]
-package = false
+[project.scripts]
+aoc = "aoc_runner.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
@@ -20,5 +24,4 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
 testpaths = ["tests"]

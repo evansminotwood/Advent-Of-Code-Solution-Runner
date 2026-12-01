@@ -3,55 +3,48 @@
 [![Tests](https://github.com/evansminotwood/Advent-Of-Code-Solution-Runner/actions/workflows/tests.yml/badge.svg)](https://github.com/evansminotwood/Advent-Of-Code-Solution-Runner/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-🎄 A **flexible Python runner** for Advent of Code solutions with automatic input fetching, runtime reporting, and **empirical complexity analysis**.
+🎄 `aoc` is a command-line tool for Advent of Code: it scaffolds solution files, downloads and caches your puzzle input, times each part, and **estimates the Big-O complexity** of your solution from real runtimes.
+
+See it in use: [Advent-Of-Code-2026](https://github.com/evansminotwood/Advent-Of-Code-2026).
 
 ---
 
 ## **Features**
 
-- **Run individual days**: Execute a single day's solution
-- **Run all implemented days**: Automatically loops through all solution files
-- **Flexible year selection**: Supports running multiple years
-- **Automatic input fetching**: Downloads inputs if not already present
-- **Runtime reporting**: Measures and prints execution time for each part, formatted to at least 3 significant figures
-- **Empirical complexity analysis**: Estimates the algorithmic complexity (Big-O) of your solution by running it on scaled subsets of the input data
+- **Scaffold days**: `aoc new 5` creates a solution file from a template
+- **Automatic input fetching**: downloads each input once and caches it
+- **Run one day, the latest day, or all days** for any year
+- **Runtime reporting**: execution time for each part, to at least 3 significant figures
+- **Empirical complexity analysis**: estimates Big-O by timing your solution on growing slices of the input and fitting growth models
+- **Polite to the AoC servers**: sends a User-Agent identifying the tool and your contact, and never re-downloads an input
 
 ---
 
 ## **Setup**
 
-### **Install Dependencies**
+This tool uses [uv](https://docs.astral.sh/uv/) (`brew install uv` or `curl -LsSf https://astral.sh/uv/install.sh | sh`).
 
-This project uses [uv](https://docs.astral.sh/uv/). Install it, then sync the environment:
-
-```bash
-brew install uv   # or: curl -LsSf https://astral.sh/uv/install.sh | sh
-uv sync
-```
-
-`uv sync` installs the pinned Python version (`.python-version`) and the locked dependencies (`uv.lock`).
-
-Required packages:
-- `python-dotenv` – Load environment variables
-- `requests` – Fetch puzzle inputs
-- `numpy` – Complexity analysis calculations
-
-### **Configure Session Cookie and User-Agent**
-
-Run the setup script:
+### **Add it to your solutions repo**
 
 ```bash
-uv run configure.py
+mkdir advent-of-code && cd advent-of-code
+uv init --bare
+uv add --dev git+https://github.com/evansminotwood/Advent-Of-Code-Solution-Runner
 ```
 
-It asks for your session cookie, the repo URL and a contact email, then writes them to `.env`:
+Adding it as a dependency of your solutions repo (rather than a global tool) means any libraries you `uv add` for your solutions, like `networkx`, are available when `aoc` runs them.
+
+### **Configure your session cookie**
+
+```bash
+uv run aoc configure
+```
+
+It asks for your session cookie and a contact email, and saves them to `~/.config/aoc-runner/.env` (readable only by you), outside any repo. The email goes into the User-Agent, which Advent of Code asks automated tools to send:
 
 ```
-AOC_SESSION='your_aoc_session_cookie_here'
-AOC_USER_AGENT='github.com/you/your-repo by you@example.com'
+github.com/evansminotwood/Advent-Of-Code-Solution-Runner by you@example.com
 ```
-
-Advent of Code asks automated tools to send a User-Agent that links to the code and says how to contact its author; input fetching refuses to run without one.
 
 To get your session cookie:
 1. Log in to [Advent of Code](https://adventofcode.com/)
@@ -59,26 +52,36 @@ To get your session cookie:
 3. Go to Application/Storage → Cookies
 4. Copy the value of the `session` cookie
 
+Environment variables (`AOC_SESSION`, `AOC_CONTACT`) or a `.env` in the current folder override the saved settings.
+
 ---
 
 ## **Usage**
 
-### **Run latest day**
-
 ```bash
-uv run run.py
+uv run aoc new 1                  # create 2026/solutions/day01.py (current year by default)
+uv run aoc new 1 --year 2025      # a specific year
+uv run aoc run                    # latest year, latest day
+uv run aoc run --day 3            # a specific day
+uv run aoc run --year 2025 --all  # every day of a year
 ```
 
-### **Run a specific day**
+`aoc` works on the folder you run it from:
 
-```bash
-uv run run.py --year 2025 --day 3
+```
+2026/
+  solutions/day01.py   # your code
+  inputs/day01.txt     # downloaded automatically; add inputs/ to .gitignore
 ```
 
-### **Run all implemented days for a year**
+Each solution file defines `part1` and `part2`. Both get the puzzle input as one string (trailing newlines removed). Returning `None` marks a part as not solved yet:
 
-```bash
-uv run run.py --year 2025 --all
+```python
+def part1(data: str):
+    return sum(int(line) for line in data.splitlines())
+
+def part2(data: str):
+    return None
 ```
 
 ---
@@ -86,11 +89,11 @@ uv run run.py --year 2025 --all
 ## **Output Example**
 
 ```
-🎄 AoC 2025 Day 3 part1 Result: 12345
+🎄 AoC 2026 Day 3 part1 Result: 12345
 ⏱ Runtime: 0.0123 s
 📊 Empirical Big-O: O(n) (fitted exponent n^1.02)
 
-🎄 AoC 2025 Day 3 part2 Result: 67890
+🎄 AoC 2026 Day 3 part2 Result: 67890
 ⏱ Runtime: 0.0234 s
 📊 Empirical Big-O: O(n²) (fitted exponent n^2.15)
 ```
@@ -107,44 +110,26 @@ The runner times your solution on 12.5%, 25%, 50% and 100% of the input:
 
 ---
 
-## **Solution Module Requirements**
-
-Your solution modules should be placed in `aoc/y2025/` (or appropriate year directory) and implement:
-
-```python
-def part1(data: str) -> int:
-    # Your solution here
-    return result
-
-def part2(data: str) -> int:
-    # Your solution here
-    return result
-```
-
-The runner will automatically load and execute these functions with the appropriate input data.
-
----
-
 ## **Project Structure**
 
 ```
-run.py                  # CLI: runs solutions, times them, estimates Big-O
-configure.py            # Writes AOC_SESSION and AOC_USER_AGENT to .env
-aoc/utils/fetch.py      # Downloads puzzle input
-aoc/utils/input.py      # Caches input under inputs/<year>/dayNN.txt
-aoc/y<year>/dayNN.py    # Your solutions
-tests/                  # Tests for input scaling and Big-O fitting
+src/aoc_runner/
+  cli.py          # `aoc` command: run, new, configure
+  complexity.py   # input scaling, timing, Big-O model fitting
+  config.py       # settings file and User-Agent
+  fetch.py        # downloads puzzle input
+  inputs.py       # caches input under <year>/inputs/
+tests/            # tests for the CLI, input scaling and Big-O fitting
 ```
-
-Puzzle inputs are git-ignored: Advent of Code asks that inputs not be shared publicly.
 
 ---
 
 ## **Development**
 
-Run the tests:
-
 ```bash
+git clone https://github.com/evansminotwood/Advent-Of-Code-Solution-Runner
+cd Advent-Of-Code-Solution-Runner
+uv sync
 uv run pytest
 ```
 
